@@ -1,36 +1,51 @@
-# [Project name]
+# FocusVault
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A focus/productivity mobile app that helps users escape infinite scroll and build deep work habits through commitment-based session modes, a token economy, and session rituals.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- Expo mobile app runs via the `artifacts/mobile: expo` workflow
+- `pnpm --filter @workspace/mobile run typecheck` — typecheck the mobile app
+- No backend — all data persisted via AsyncStorage
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Mobile: Expo SDK 54, expo-router (file-based routing)
+- Storage: AsyncStorage (no backend)
+- UI: react-native-svg, expo-linear-gradient, expo-haptics, expo-blur
+- Fonts: Inter (400/500/600/700) via @expo-google-fonts/inter
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/mobile/` — the entire Expo app
+- `artifacts/mobile/app/` — expo-router screens
+- `artifacts/mobile/app/(tabs)/` — tab screens (index, ritual, block, insights, profile)
+- `artifacts/mobile/app/session.tsx` — full-screen session screen
+- `artifacts/mobile/app/onboarding.tsx` — 4-step onboarding flow
+- `artifacts/mobile/app/paywall.tsx` — upgrade/subscription screen
+- `artifacts/mobile/context/AppContext.tsx` — global state (source of truth)
+- `artifacts/mobile/constants/colors.ts` — dark palette design tokens
+- `artifacts/mobile/components/` — GlassCard, RadialDial, SessionModeSelector
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- AsyncStorage-only persistence: no backend needed, all data lives on device under key `@focusvault_v1`
+- Dark-only app: `light` and `dark` keys in colors.ts both point to the same dark palette; `userInterfaceStyle: "dark"` in app.json
+- RadialDial: pure SVG + PanResponder, no animation libraries; snaps to 5-min increments over 135°–405° arc
+- Session lifecycle: `createSession` writes the record immediately (startTime), `endSession` updates it with result, tokens, mood, reflection
+- Streak logic: consecutive calendar days with a completed session; tracked in UserProfile.lastSessionDate
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- **Timer tab**: radial dial (5–120 min), quick presets, 3 mode selector (Soft/Standard/Vault)
+- **Session screen**: pre-ritual (intention), active countdown ring with early-exit logic, post-ritual (mood 1–5, reflection)
+- **Block tab**: toggle Reels / Shorts / TikTok blocking as commitment signals
+- **Insights tab**: bar chart (week/month), today stats, recent sessions list
+- **Ritual tab**: 7-day calendar heatmap, intentions history, mood/streak stats
+- **Profile tab**: avatar, tier badge, lifetime stats, haptics toggle, upgrade CTA
+- **Paywall**: Vault Plus ($4.99) and Vault Pro ($9.99) plans with feature lists
+- **Onboarding**: 4-step flow with name capture → redirect to tabs
 
 ## User preferences
 
@@ -38,8 +53,11 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Expo workflow takes ~28 seconds to open port 18115 — `restart_workflow` needs `workflow_timeout: 120` to succeed
+- Web preview shows layout differently than native (safe area insets differ); Expo Go is the source of truth
+- RadialDial uses `measureInWindow` which needs the View to be mounted and visible before measuring
 
 ## Pointers
 
 - See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- See the `expo` skill for Expo-specific patterns
